@@ -1,12 +1,12 @@
-# MTCGS portal with GCash QR payments (PayMongo)
+ MTCGS portal with GCash QR payments (PayMongo)
 
 The portal itself still runs in the browser. A small Node server now serves it and talks to PayMongo,
 so the PayMongo secret key never reaches the browser.
 
-## Run it
+ Run it
 
 1. Install Node.js 20.12 or newer.
-2. Put your PayMongo **secret** key (`sk_test_…` while testing) in `.env` after `PAYMONGO_SECRET_KEY=`.
+2. Put your PayMongo secret key (`sk_test_…` while testing) in `.env` after `PAYMONGO_SECRET_KEY=`.
    Without it the portal runs, but GCash QR stays off.
 3. Double-click `start.bat` (or run `npm start` in this folder). It serves the portal at
    <http://localhost:8787>. Close that window to stop it.
@@ -15,24 +15,24 @@ The portal needs the server (and MySQL) to run, so opening `index.html` straight
 
 The browser code is in `js/` (one file per topic, loaded in order by `index.html`) and `css/`.
 
-## How a GCash QR payment works
+ How a GCash QR payment works
 
-1. A parent (Dashboard → **Pay with GCash QR**) or finance staff (Record Payment → **GCash QR**,
-   or student details → **GCash QR**) enters an amount.
+1. A parent (Dashboard → Pay with GCash QR) or finance staff (Record Payment → GCash QR,
+   or student details → GCash QR) enters an amount.
 2. The server creates a PayMongo payment intent for QR Ph, creates a QR Ph payment method and attaches it.
    The QR image comes back in the attach response.
 3. The payer scans it with GCash (or any QR Ph banking app). Each code works once and expires after 30 minutes.
 4. The portal asks the server for the status every 5 seconds. When PayMongo says it is paid, the payment is
    posted as a verified GCash payment (verified by "PayMongo") and the receipt is ready.
 
-## Until GCash QR is set up
+ Until GCash QR is set up
 
 If a QR code can't be made (no PayMongo key yet, or the payment server is down), the dialog asks the payer
 to send the money by GCash to +63 962 190 3462 and type the GCash reference number. That is posted as a
 GCash payment waiting for verification, and finance verifies it as usual. The number is `GCASH_SEND_TO`
 at the top of `js/gcash-qr.js`.
 
-## Approval emails
+ Approval emails
 
 When a Branch Head approves a staff registration, the server emails the person's personal email a short
 welcome letter with the school email (`…@mtcgs.edu.ph`) they sign in with. To turn it on, fill in `.env`:
@@ -48,14 +48,14 @@ For Gmail, turn on 2-Step Verification for that account, then create an app pass
 <https://myaccount.google.com/apppasswords>. Restart the server after changing `.env`.
 
 Until that is set up (or if sending fails), the approval window says the letter was not sent and offers
-**Open in email app** and **Copy letter**, so the Branch Head can send it by hand.
+Open in email app and Copy letter, so the Branch Head can send it by hand.
 
 One account per email: registration refuses an email that is already on a staff account or a pending
 request. To let someone who left come back, the Branch Head deactivates the old account and then deletes
-it (User Management → **Delete**). That frees its school and personal emails; the person registers again
+it (User Management → Delete). That frees its school and personal emails; the person registers again
 and gets the same school email back.
 
-## Webhook (optional)
+ Webhook (optional)
 
 Polling is enough on its own. To also receive PayMongo webhooks:
 
@@ -64,7 +64,7 @@ Polling is enough on its own. To also receive PayMongo webhooks:
    `payment.paid`, `payment.failed` and `payment_intent.succeeded`.
 3. Put its signing secret in `.env` as `PAYMONGO_WEBHOOK_SECRET` and restart.
 
-## Files
+ Files
 
 | File | Job |
 | --- | --- |
@@ -81,7 +81,7 @@ Polling is enough on its own. To also receive PayMongo webhooks:
 | `server/smtp.js` | Sends one email over encrypted SMTP (Node built-ins only) |
 | `server/selftest.js` | `npm test`, runs offline |
 
-## Limits
+Limits
 
 - The server remembers QR codes in memory only. After a restart, status comes straight from PayMongo.
 - Payments are still saved in each browser's own storage, like the rest of the portal. If the page is
@@ -93,25 +93,24 @@ Polling is enough on its own. To also receive PayMongo webhooks:
 - Email sign-in uses a password (or app password). Providers that need OAuth2, such as newer Microsoft 365
   tenants, are not supported.
 
-## Putting it online (Railway)
+Railway
 
-The portal needs a host that runs `npm start` as a normal server, plus a MySQL database. Vercel cannot do this; Railway can.
 
 1. Push the project to GitHub (`.gitignore` already leaves out `node_modules` and `.env`).
-2. Sign in at railway.com with GitHub, choose **New Project → Deploy from GitHub repo**, and pick this repository.
-3. In the same project choose **New → Database → MySQL**.
-4. Open the portal service, go to **Variables**, and add:
+2. Sign in at railway.com with GitHub, choose New Project → Deploy from GitHub repo, and pick this repository.
+3. In the same project choose New → Database → MySQL.
+4. Open the portal service, go to Variables, and add:
    - `HOST` = `0.0.0.0`
    - `MYSQL_URL` = `${{MySQL.MYSQL_URL}}` (Railway fills in the database's address)
    - `APP_BASE_URL` = your public address, for example `https://mtcgs-production.up.railway.app`
    - the PayMongo, PayPal and SMTP keys from your `.env`, if you use them
    Railway sets `PORT` by itself.
-5. Under **Settings → Networking**, click **Generate Domain** to get the public address.
-6. **Open the new address yourself straight away.** The first visit fills the empty database with the starting data. Until that finishes, the site does not ask anyone to sign in.
-7. **Change the password of every demo account** (finance, registrar, branch, branch2, teacher, parent @mtcgs.edu.ph). They all start as `password`, and anyone who reads this README knows that.
+5. Under Settings → Networking, click Generate Domain to get the public address.
+6. Open the new address yourself straight away. The first visit fills the empty database with the starting data. Until that finishes, the site does not ask anyone to sign in.
+7. Change the password of every demo account (finance, registrar, branch, branch2, teacher, parent @mtcgs.edu.ph). They all start as `password`, and anyone who reads this README knows that.
 8. In the PayMongo dashboard, point the webhook at `https://<your address>/api/paymongo/webhook`.
 
-### What the sign-in protects
+ What the sign-in protects
 
 The server checks passwords itself and gives the browser a session cookie (HttpOnly, 12 hours). Records, files, payments and email all need that cookie, so nobody who has not signed in can read or change anything.
 
